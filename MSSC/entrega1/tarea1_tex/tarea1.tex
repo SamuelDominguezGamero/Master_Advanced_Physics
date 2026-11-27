@@ -1,0 +1,381 @@
+\documentclass[11pt, a4paper]{article}
+
+% Codificación e idioma
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+
+% Tipografía y espaciado editorial
+\usepackage{lmodern}
+\usepackage{microtype}
+\linespread{1.06}
+\usepackage[skip=4pt]{parskip}
+\setlength{\parindent}{0pt}
+
+
+
+
+
+% Matemáticas y física
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{booktabs}
+\usepackage{siunitx}
+
+
+% Geometría A4 estándar revista científica (1 columna)
+\usepackage[
+    a4paper,
+    top=2.5cm,
+    bottom=2.5cm,
+    left=2.5cm,
+    right=2.5cm,
+    includeheadfoot
+]{geometry}
+
+% Figuras y tablas
+\usepackage{graphicx}
+\graphicspath{{../}}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage[font=small, labelfont=bf, margin=0.8cm]{caption}
+
+% Hipervínculos sobrios
+\usepackage[colorlinks=true, linkcolor=blue!55!black, citecolor=green!45!black, urlcolor=blue!65!black]{hyperref}
+
+% Listados de código
+\usepackage{xcolor}
+\usepackage{listings}
+
+\definecolor{codebg}{rgb}{0.97, 0.97, 0.97}
+\definecolor{codecomment}{rgb}{0.35, 0.50, 0.35}
+\definecolor{codekeyword}{rgb}{0.10, 0.30, 0.70}
+\definecolor{codestring}{rgb}{0.65, 0.15, 0.15}
+
+\lstdefinelanguage{Julia}{
+    morekeywords={abstract,break,case,catch,const,continue,do,else,elseif,end,export,false,for,function,immutable,import,importall,if,in,macro,module,otherwise,quote,return,switch,true,try,type,typealias,using,while,struct,mutable,let,local,global},
+    sensitive=true,
+    morecomment=[l]{\#},
+    morecomment=[n]{\#=}{=\#},
+    morestring=[s]{"}{"},
+}
+
+\lstset{
+    language=Julia,
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{codekeyword}\bfseries,
+    commentstyle=\color{codecomment}\itshape,
+    stringstyle=\color{codestring},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    numbersep=8pt,
+    showstringspaces=false,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{gray!30},
+    tabsize=4,
+    inputencoding=utf8,
+    extendedchars=true,
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+             {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+             {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {π}{{$\pi$}}1
+             {σ}{{$\sigma$}}1 {±}{{$\pm$}}1 {∝}{{$\propto$}}1
+}
+
+% Datos del documento
+\title{\textbf{Tarea 1 -- Métodos de Simulación y Sistemas Complejos}}
+\author{Samuel Domínguez Gamero}
+\date{Noviembre de 2026}
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+
+
+\section{Introducción}
+\textit{Autoría: toda la lógica del programa ha sido desarrollado por mí. He utilizado IA, de manera responsable, para encontrar fallos en el código y hacer consultas acerca de algunas funciones del lenguaje de programación Julia, nuevo para mí. El trabajo ha sido realizado integramente por mí.}
+
+El método Monte Carlo es una técnica de computación extremadamente popular en múltiples áreas de la ciencia, abarcando desde la Física hasta la Economía. Tal es su extensión que, a día de hoy, prácticamente cualquier técnica numérica en la que el muestreo de números aleatorios desempeñe un papel central recibe el nombre de método de Monte Carlo.
+
+Su origen moderno se remonta a la década de 1940, cuando Stanislaw Ulam (junto con John von Neumann) ideó este enfoque mientras trabajaba en problemas de difusión de neutrones. El nombre hace referencia al famoso casino de Montecarlo, en Mónaco, en alusión al carácter probabilístico del método.
+
+La idea principal consiste en realizar simulaciones o experimentos numéricos empleando el muestreo aleatorio para obtener resultados aproximados; en esencia, \textbf{se utiliza la aleatoriedad para resolver problemas deterministas}. Entre sus aplicaciones más habituales destacan:
+\begin{itemize}
+    \item \textbf{Física de altas energías}: simulación del transporte e interacción de partículas en detectores. Por ejemplo, herramientas como \textsc{Geant4}, desarrolladas por el CERN.
+    \item \textbf{Mecánica estadística}: muestreo de configuraciones en sistemas de muchos cuerpos, como el algoritmo de Metrópolis.
+    \item \textbf{Finanzas y economía}: valoración de derivados y simulación de carteras de inversión bajo escenarios de riesgo.
+\end{itemize}
+
+\subsection{Números pseudoaleatorios}
+Dado que un ordenador es una máquina determinista, no genera números verdaderamente aleatorios, sino secuencias deterministas que imitan sus propiedades estadísticas: los \textit{números pseudoaleatorios}. Para garantizar la reproducibilidad de los experimentos numéricos, resulta fundamental fijar una \textit{semilla} (\textit{seed}) inicial, de modo que la secuencia generada pueda repetirse exactamente en ejecuciones posteriores.
+
+En este trabajo se emplea uno de los generadores por defecto del lenguaje \textit{Julia}, basado en el algoritmo \texttt{Xoshiro256++} \cite{JuliaRandomDocs}, que ofrece un periodo amplio y buenas propiedades estadísticas para simulaciones Monte Carlo. Este motor de generación presenta un periodo extremadamente alto, $2^{256}-1$, una alta eficiencia computacional y muy buena reproducibilidad, siendo el estándar de facto para los programadores de \textit{Julia}. Asimismo, tanto los cálculos numéricos como la generación de todas las figuras presentadas en esta memoria se han realizado íntegramente en \textit{Julia}, empleando la librería \texttt{Plots.jl} (con el \textit{backend} \texttt{GR}).
+
+\subsection{Teorema del Límite Central}
+La base estadística que hay detrás de las estimaciones Monte Carlo es el \textbf{Teorema del Límite Central}. Si tenemos $N$ variables aleatorias independientes e idénticamente distribuidas $Y_1, \dots, Y_N$ con media $\mu$ y varianza finita $\sigma^2$, su promedio muestral $\bar{Y}_N = \frac{1}{N}\sum_{i=1}^N Y_i$ tiende a una distribución gaussiana cuando $N$ es suficientemente grande:
+\begin{equation}
+    \bar{Y}_N \sim \mathcal{N}\!\left(\mu, \frac{\sigma^2}{N}\right).
+\end{equation}
+Esto nos garantiza que el estimador está centrado en el valor real $\mu$ y que su error disminuye siempre como $\sigma / \sqrt{N}$, sin importar la dimensión $D$ del problema.
+
+% ---------------------------------------------------------------------
+\section{Apartado 1: Estimación del valor de \texorpdfstring{$\pi$}{pi}}
+
+\subsection{Planteamiento del problema}
+El objetivo de este primer apartado es estimar el valor de la constante $\pi$, fundamental en prácticamente todos los campos de la Física y Matemáticas, a través del método Monte Carlo.
+
+Para ello, se considera un hipercubo en 5 dimensiones, de lado $L$, y una esfera inscrita en el mismo. Mediante un generador de números pseudoaleatorios con distribución uniforme se definen una serie de puntos en el espacio 5-dimensional, siempre dentro del hipercubo.
+
+En términos probabilísticos, $\vec{x}$ se trata de un vector de 5 componentes, donde cada una de ellas puede describirse mediante una distribución aleatoria uniforme en el intervalo $[\frac{-L}{2}, \frac{L}{2}]$.
+
+\begin{equation}
+    \vec{x} = (x_1, x_2, x_3, x_4, x_5) \rightarrow x_i \sim \mathcal{U}\left[\frac{-L}{2}, \frac{L}{2}\right] \forall i \in [1,2,3,4,5].
+\end{equation}
+
+El número de puntos generados lo denotaremos por $N$. La precisión de la estimación dependerá directamente de $N$, como explicaremos más adelante.
+
+El ratio de volúmenes nos permitirá directamente la obtención del valor de $\pi$. En particular, el volumen del hipercubo viene dado por:
+\begin{equation}
+V_{\text{hipercubo}} = L^D,
+\end{equation}
+donde $D$ hace referencia a la dimensión espacial del problema, siendo, para nuestro caso, $D=5$. El volumen de la hiperesfera N-dimensional es un resultado clásico de la generalización de la geometría euclídea a dimensión arbitraria, siguiendo la expresión:
+\begin{equation}
+V_{\text{hipersfera}} = \frac{\pi^{D/2} R^D}{\Gamma(D/2 + 1)},
+\end{equation}
+donde $R$ hace referencia al radio de la hiperesfera, $\Gamma$ a la función gamma, que extiende el concepto de factorial a los números reales y complejos ($\Gamma(D+1) = D!$, en caso de que $D\in \mathbb{N}$). En lo que sigue fijaremos $D=5$.
+
+El ratio de volúmenes resulta entonces, dado que el diámetro de la hiperesfera utilizada es~$2R=L$:
+\begin{equation}
+\frac{V_{\text{hipersfera}}}{V_{\text{hipercubo}}}= \frac{\pi^{5/2}}{32 \, \Gamma(5/2 + 1)}
+\end{equation}
+
+Al muestrear puntos uniformemente por todo el hipercubo, algunos de los puntos serán ubicados dentro de la hiperesfera inscrita ($N_{\text{in}}$), mientras que otros quedarán fuera. Dado que el origen de coordenadas se ubica en el centro geométrico tanto de la hiperesfera como el hipercubo, la condición para comprobar si un punto pertenece o no al volumen definido por la esfera viene dada por la norma euclídea del vector de posición del punto:
+\begin{equation}
+\vec{x} \in B_{L/2}^D(\vec{0}) \iff ||\vec{x}||^2 = \sum_{i=1}^5 x_i^2 \leq R^2
+\end{equation}
+donde $B_{L/2}^5$ es la bola cerrada en dimensión 5, centrada en el origen, con radio $L/2$, nuestro volumen de interés.
+
+Precisamente, este cociente entre los puntos contenidos en el interior de la hiperesfera $B_{L/2}^5$ y el total de puntos muestreados proporciona una estimación directa de la razón de volúmenes:
+\begin{equation}
+\frac{N_{\text{in}}}{N} \approx \frac{V_{\text{hiperesfera}}}{V_{\text{hipercubo}}} \quad \Longrightarrow \quad \lim_{N \to \infty} \frac{N_{\text{in}}}{N} = \frac{V_{\text{hiperesfera}}}{V_{\text{hipercubo}}}
+\end{equation}
+permitiéndonos obtener el valor de $\pi$.
+
+
+
+\subsection{Implementación numérica}
+La implementación numérica de la técnica previamente explicada es directa. A continuación se desarrollan ciertos detalles técnicos del procedimiento, así como se aporta un código en el apéndice 1, que detalla el flujo de trabajo.
+
+El experimento se repite múltiples veces, para obtener resultados estadísticamente significativos (cada una de estas simulaciones se realiza con una semilla aleatoria diferente). En cada repetición, se almacena el valor de $\pi$ obtenido, escogiéndose finalmente el promedio de todas las realizaciones como valor definitivo. Se calcula, además, la desviación estándar de $\pi$, $\sigma$, como medida de dispersión estadística respecto de la media, de los resultados obtenidos en cada realización.
+
+Se compararán resultados $(\pi, \sigma)$ frente al número de puntos muestreados $N$. Se espera observar que valores de $\sigma$ disminuyan al aumentar $N$. En particular, se pretende comprobar empíricamente la relación $\sigma \propto N^{-1/2}$ previamente mencionada.
+
+Para obtener máxima eficiencia computacional, se tratan los núcleos del procesador como unidades de cómputo independiente, asignando una realización completa (el muestreo de $N$ puntos) a cada uno de ellos, calculando simultáneamente 14 valores de $\pi$, para el procesador utilizado en este trabajo: \textit{Intel Core Ultra 5 225U}, equipado con 12 núcleos y 14 hilos.
+
+
+\section{Apartado 2: Integración numérica Monte Carlo}
+En lo que sigue, se aborda la estimación numérica de integrales definidas mediante técnicas de Monte Carlo, comparando el muestreo uniforme estándar con otras estrategias de reducción de varianza.
+
+La expresión de la integral numérica por este método recuerda mucho a la clásica integral de Riemann:
+\begin{equation}
+ I = \int_a^b f(x) \mathrm{d} x \approx \sum_{i=1}^N \frac{b-a}{N} f(x_i).
+\end{equation}
+donde $i$ hace referencia al índice de los puntos muestreados de forma aleatoria, sobre el dominio de definición de la integral.
+
+Supongamos que $x_i$ se muestrea siguiendo una distribución de probabilidad denotada por $\rho(x)$. En particular, este método de cálculo de integrales equivale a encontrar un valor promedio de $f$, multiplicando al valor del ancho del intervalo de integración:
+\begin{equation}
+I \approx \sum_{i=1}^N \frac{b-a}{N} f(x_i) = (b-a) \langle f \rangle_{\rho}.
+\end{equation}
+
+Analizar el muestreo de $x_i$ es precisamente la mejor herramienta que tenemos para entender la precisión de la estimación del valor numérico de la integral, afectando directamente al promedio de $f(x)$. Además, al ser $\hat{I}_N$ un promedio de $N$ variables aleatorias, el Teorema del Límite Central garantiza que, para $N$ grande, la estimación sigue una distribución gaussiana centrada en el valor exacto $I$, con error estándar $\sigma_{\hat{I}_N} = (b-a)\sigma_f / \sqrt{N}$.
+
+\subsection{Estimación mediante distribución uniforme}
+El enfoque más directo consiste en muestrear puntos de forma \textbf{uniforme} en el dominio de integración. Sin embargo, cuando el integrando presenta variaciones bruscas o regiones que contribuyen muy poco a la integral, este método resulta ineficiente y requiere un número elevado de muestras para alcanzar una precisión aceptable.
+%
+% En particular, la varianza del resultado sigue la expresión:
+% \begin{equation}
+% 	\sigma^2 = (b-a)^2 N ^{-1} (\bar{f^2} - \bar{f}^2)
+% \end{equation}
+
+Otros métodos de integración numérica, usualmente basados en argumentos geométricos, presentan una convergencia más rápida que $N^{-1/2}$ a priori, sin embargo, los métodos Monte Carlo brillan a la hora de realizar cálculos en dimensión $D>1$, donde, a diferencia de otros métodos, la convergencia del método no varía con $D$, sino que se mantiene siempre $\sigma \propto 1 / \sqrt{N}$.
+
+\subsection{Muestreo por importancia (\textit{Importance Sampling})}
+Para mitigar la alta varianza del muestreo uniforme, se recurre a la generación no uniforme de números aleatorios mediante \textit{Importance Sampling}. La idea es concentrar las muestras en las regiones donde el integrando es más significativo, utilizando una función de densidad de probabilidad auxiliar $\rho(x)$ adaptada a la forma del integrando. A continuación desarrollamos a fondo esta idea.
+
+Supongamos que existe una función $\rho(x)$ que sea suficientemente parecida a la función a integrar, lo cual se traduce matemáticamente en:
+\begin{equation}
+ f(x) / \rho(x) \approx \text{const} \hspace{4mm} \forall x \in [a,b]
+\end{equation}
+Si exigimos que dicha función sea estrictamente positiva donde el integrando no se anula ($\rho(x)>0 \hspace{1mm} \forall x \in [a,b]$ tal que $f(x) \neq 0$), podemos encontrar entonces $\rho_{n}(x)$ definida tal que:
+\begin{equation}
+ \rho_n(x) = \frac{\rho(x)}{\int_a^b \rho(x)\,dx}.
+\end{equation}
+De este modo, la integral original puede reescribirse como:
+\begin{equation}
+ \int_a^b f(x)\,dx = \int_a^b \frac{f(x)}{\rho_n(x)} \rho_n(x)\,dx
+\end{equation}
+interpretando así $\rho_n(x)$ como una densidad de probabilidad que servirá como motor de generación de números aleatorios, en lugar de usar una distribución uniforme. 
+
+El principal problema asociado a este método es poder generar números aleatorios con una distribución específica (además de poder normalizar $\rho(x)$). Existen múltiples algoritmos para generar números pseudoaleatorios con diferentes distribuciones, aunque el grueso de los esfuerzos en la investigación siempre se ha concentrado en generar buenos algoritmos de generación de secuencias pseudoaleatorias con distribución uniforme entre 0 y 1, ya que estas pueden transformarse de forma suficientemente sencilla en otras distribuciones.
+
+En particular, para este trabajo se emplea un muestreo no uniforme bajo la distribución $\rho(x)~=~1~-~1.2x^3$, normalizada bajo la constante de normalización $A$, tal que $\rho_n(x) = A \rho(x)$.
+
+\subsubsection{Método de aceptación-rechazo}
+Cuando no es inmediato muestrear directamente de la distribución auxiliar elegida (por ejemplo, mediante el método de la transformada inversa), puede emplearse el método de aceptación-rechazo para generar los puntos distribuidos según $\rho(x)$ a partir de una distribución envolvente más sencilla.
+
+Para ello, se introduce una densidad de probabilidad propuesta $g(x)$, de la cual sí sepamos generar muestras de forma directa, junto con una constante positiva $M$ tal que la envolvente acote superiormente a nuestra distribución objetivo en todo el intervalo de interés:
+\begin{equation}
+    \rho(x) \leq M \, g(x) \qquad \forall x \in [a,b]
+    \label{eq:envolvente}
+\end{equation}
+El procedimiento para obtener cada muestra distribuida según $\rho_n(x)$ consiste en los siguientes pasos:
+\begin{enumerate}
+    \item Generar un punto candidato $x_c$ siguiendo la distribución propuesta $g(x)$.
+    \item Generar un número aleatorio uniforme $u \sim \mathcal{U}[0,1]$.
+    \item Evaluar el cociente de aceptación: si se cumple la condición
+    \begin{equation}
+        u \leq \frac{\rho(x_c)}{M \, g(x_c)},
+    \end{equation}
+    se acepta el candidato haciendo $x_i = x_c$; en caso contrario, se rechaza y se repite el proceso desde el primer paso. Conviene recalcar que $\frac{\rho(x_c)}{M \, g(x_c)} \leq 1$, como consecuencia directa de \ref{eq:envolvente}.
+\end{enumerate}
+De este modo, la probabilidad de aceptar un punto en una región dada es proporcional a $\rho(x_c)$, garantizando que los valores aceptados sigan exactamente la densidad normalizada $\rho_n(x)$ sin necesidad de calcular explícitamente su constante de normalización. Cabe destacar que la eficiencia del algoritmo viene determinada por el inverso de $M$, por lo que conviene elegir la menor constante $M$ posible que satisfaga la cota superior (idealmente $M = \sup_{x \in [a,b]} \frac{\rho(x)}{g(x)}$) para minimizar el número de muestras rechazadas.
+
+
+% ----------------------------------------------------------------------
+\section{Resultados}
+\subsection{Estimación del valor de $\pi$}
+A continuación se muestran las tablas que resumen los resultados obtenidos para la estimación del valor de $\pi$. En el cuadro 1, se muestran los resultados para un muestreo de un total de 1000 puntos dentro del hipercubo. El experimento se repite 50 veces y se muestra el resumen estadístico del conjunto de valores de $\pi$ obtenidos, para las semillas aleatorias desde 1 hasta 50.
+
+El cuadro 2 junto con la figura 1 muestran cómo los resultados del experimento mejoran, a nivel de precisión (disminución de la desviación estándar) al aumentar el número de puntos muestreados. La gráfica se ha realizado en escala logarítmica, y se presenta la referencia teórica dada por el TLC de la pendiente esperada: $\sigma \propto N^{-1/2}$.
+% --- Tabla 1: Resumen primera ejecución (N = 1000, reps = 50) ---
+\begin{table}[htbp]
+    \centering
+    \caption{Estadísticos de la estimación de $\pi$ en $5\mathrm{D}$ mediante Monte Carlo ($N = 10^3$, $50$ realizaciones).}
+    \label{tab:mc_resumen_n1000}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Parámetro / Métrica} & \textbf{Valor} \\
+        \midrule
+        Dimensión del hipervolumen ($d$) & $5$ \\
+        Número de muestras ($N$) & $10^3$ \\
+        Realizaciones independientes ($\text{reps}$) & $50$ \\
+        Media muestral ($\bar{\pi}$) & $3.1479$ \\
+        Desviación estándar ($\sigma$) & $0.08851$ \\
+        Valor mínimo / máximo & $2.8856 \;/\; 3.3210$ \\
+        Error relativo respecto a $\pi$ & $0.20\%$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+
+\begin{table}[htbp]
+    \centering
+    \caption{Convergencia del estimador $\bar{\pi}(N)$ y su desviación estándar $\sigma(N)$ en función del número de muestras $N$ ($\text{reps} = 500$, $\pi_{\text{exacto}} \approx 3.141593$).}
+    \label{tab:mc_convergencia}
+    \begin{tabular}{
+        S[table-format=1e1]
+        S[table-format=1.6]
+        S[table-format=1.6]
+        S[table-format=1.6]
+    }
+        \toprule
+        {\textbf{Muestras ($N$)}} & {\textbf{Estimación ($\bar{\pi}$)}} & {\textbf{Desviación ($\sigma_{\text{emp}}$)}} & {\textbf{Teórico ($\sigma_0 N^{-1/2}$)}} \\
+        \midrule
+        1e3 & 3.138944 & 0.086516 & 0.086516 \\
+        1e4 & 3.142875 & 0.027435 & 0.027359 \\
+        1e5 & 3.142198 & 0.008627 & 0.008652 \\
+        1e6 & 3.141593 & 0.002894 & 0.002736 \\
+        1e7 & 3.141577 & 0.000862 & 0.000865 \\
+        1e8 & 3.141573 & 0.000282 & 0.000274 \\
+        \midrule
+        \multicolumn{3}{l}{\textbf{Pendiente log-log estimada ($m$)}} & \multicolumn{1}{c}{$-0.4975$} \\
+        \multicolumn{3}{l}{\textbf{Pendiente teórica esperada}} & \multicolumn{1}{c}{$-0.5000$} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{convergencia_mc_pi_log.pdf}
+    \caption{Convergencia de la desviación estándar $\sigma(N)$ del estimador Monte Carlo de $\pi$ en $5\mathrm{D}$ frente al número de muestras $N$ ($\text{reps} = 500$). La línea discontinua roja muestra el ajuste por mínimos cuadrados ($m = -0.4975$), consistente con la ley de escala teórica $N^{-1/2}$ (línea punteada gris).}
+    \label{fig:convergencia_mc_pi}
+\end{figure}
+
+\subsection{Integración numérica Monte Carlo}
+A continuación presentamos los resultados obtenidos para la integral $I = \int_0^{0.8} \cos(\pi x / 2)\,\mathrm{d}x$ (cuyo valor analítico exacto es $I = \frac{2}{\pi}\sin(0.4\pi) \approx 0.605461$), comparando el muestreo uniforme con el muestreo por importancia mediante aceptación-rechazo.
+
+Para comprobar la mejora en precisión de forma robusta, repetimos el experimento $K = 50$ veces con semillas distintas usando $N = 10^5$ propuestas (Cuadro~\ref{tab:mc_integral_resumen}). Si medimos esa mejora como el cociente entre los errores estándar de ambos métodos, $\sigma_{\text{unif}} / \sigma_{\text{no-unif}}$, obtenemos un factor de $0.000532 / 0.000206 \approx 2.58\times$ a igualdad de propuestas. Como vemos en la Figura~\ref{fig:tarea2_apartado_b}, la distribución de las estimaciones con aceptación-rechazo queda mucho más concentrada en torno al valor exacto.
+
+Por último, estudiamos cómo evoluciona el error estándar $\sigma_{\hat{I}}$ al variar el número de propuestas $N$ entre $10^3$ y $10^6$. En la Figura~\ref{fig:tarea2_apartado_c} comprobamos en escala log-log que ambos métodos siguen la ley teórica $\sigma_{\hat{I}} \propto N^{-1/2}$, pero aceptación-rechazo se mantiene siempre por debajo del muestreo uniforme. Como el error escala con $N^{-1/2}$, reducirlo en un factor $\sim 2.58$ equivale a reducir la varianza en $\sim 6.6\times$, lo que significa que necesitamos unas $6.6$ veces menos propuestas que con el método uniforme para alcanzar la misma precisión.
+
+Esta mejora tiene una explicación geométrica clara (Figura~\ref{fig:tarea2_apartado_d}): en $[0, 0.8]$, la densidad $\rho_n(x) = A(1 - 1.2x^3)$ imita la caída de $f(x) = \cos(\pi x / 2)$, haciendo que el cociente $f(x)/\rho_n(x)$ sea mucho más plano que $f(x)$ y reduciendo así su varianza~\cite{thijssen2007computational}. Una densidad aún más parecida a $f(x)$ —por ejemplo, una aproximación de Taylor como $1 - \frac{(\pi x/2)^2}{2}$— reduciría todavía más el error, aunque aquí hemos empleado la propuesta uniforme por simplicidad.
+
+
+\begin{table}[htbp]
+    \centering
+    \caption{Comparación entre muestreo uniforme y aceptación-rechazo para la integral en $[0, 0.8]$ ($I_{\text{exacto}} \approx 0.605461$).}
+    \label{tab:mc_integral_resumen}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Método} & \textbf{Configuración} & \textbf{Estimación ($\hat{I} \pm \sigma_{\hat{I}}$)} & \textbf{Eficiencia ($\eta$)} \\
+        \midrule
+        Uniforme & $N = 10^6,\; K = 1$ & $0.605537 \pm 0.000168$ & $100\%$ \\
+        Aceptación-Rechazo & $N = 10^6,\; K = 1$ & $0.605578 \pm 0.000065$ & $66.65\%$ \\
+        \midrule
+        Uniforme & $N = 10^5,\; K = 50$ & $\sigma_{\text{emp}} = 0.000460$ & $100\%$ \\
+        Aceptación-Rechazo & $N = 10^5,\; K = 50$ & $\sigma_{\text{emp}} = 0.000173$ & $66.65\%$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{tarea2_apartado_b_figura.pdf}
+    \caption{Distribución de las $K = 50$ estimaciones independientes de la integral con $N = 10^5$ propuestas para ambos métodos, frente al valor analítico exacto.}
+    \label{fig:tarea2_apartado_b}
+\end{figure}
+
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{tarea2_apartado_c_figura.pdf}
+    \caption{Convergencia del error estándar $\sigma_{\hat{I}}$ frente al número de propuestas $N$ en escala log-log, junto con la referencia teórica $\propto N^{-1/2}$.}
+    \label{fig:tarea2_apartado_c}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{tarea2_apartado_d_figura.pdf}
+    \caption{Comparación entre el integrando $f(x) = \cos(\pi x / 2)$ y la densidad normalizada $\rho_n(x) = A(1 - 1.2x^3)$ en el intervalo $[0, 0.8]$.}
+    \label{fig:tarea2_apartado_d}
+\end{figure}
+
+\clearpage
+
+% ----------------------------------------------------------------------
+\section{Conclusiones}
+Con los experimentos realizados hemos comprobado en la práctica lo que predice el Teorema del Límite Central: tanto al estimar $\pi$ en cinco dimensiones como al integrar en una dimensión, el error estadístico sigue la ley $\sigma \propto N^{-1/2}$. Esta convergencia es independiente de la dimensión del espacio, lo que explica por qué el método Monte Carlo resulta especialmente ventajoso en problemas multidimensionales frente a las cuadraturas deterministas tradicionales.
+
+Además, hemos visto que el muestreo por importancia mediante aceptación-rechazo reduce la varianza de forma notable frente al muestreo uniforme ($\sim 6.6\times$ a igualdad de propuestas, o $\sim 3.3\times$ si contamos las llamadas totales al generador aleatorio), lo que nos permite alcanzar la misma precisión con muchas menos muestras~\cite{thijssen2007computational}. Como posibles líneas de mejora futura, sería interesante explorar técnicas como el muestreo estratificado, o el método de la transformada inversa para evitar el rechazo de candidatos.
+
+% ----------------------------------------------------------------------
+% \nocite{*} % Descomentar si quieres que aparezcan todas las entradas de references.bib sin citarlas en el texto
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+% ----------------------------------------------------------------------
+\newpage
+\appendix
+
+\section{Códigos Apartado 1}
+\lstinputlisting[caption={Código del Apartado 1 (\texttt{tarea1.jl}).}, label={lst:apartado1}]{../tarea1.jl}
+
+\section{Códigos Apartado 2}
+\lstinputlisting[caption={Código del Apartado 2 (\texttt{tarea2.jl}).}, label={lst:apartado2}]{../tarea2.jl}
+
+\end{document}

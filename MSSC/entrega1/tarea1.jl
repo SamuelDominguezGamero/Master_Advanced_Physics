@@ -115,40 +115,62 @@ pendiente = beta[2]
 # Recta de ajuste evaluada en los puntos
 sigma_ajuste = exp.(ordenada .+ pendiente .* log_N)
 
-# 2. Generación de la gráfica log-log
-plot(
-    valores_N, 
-    desviaciones, 
-    seriestype = :scatter, 
-    xscale = :log10, 
-    yscale = :log10,
-    label = "Datos MC (reps = $reps)", 
-    marker = (:circle, 6, :blue),
-    xlabel = "Número de muestras (N)", 
-    ylabel = "Desviación estándar σ(N)",
-    title = "Convergencia Monte Carlo: σ(N) ∝ N^$(round(pendiente, digits=3))",
-    legend = :topright,
+# 2. Generacion de la grafica log-log con estilo de publicacion
+default(
+    fontfamily = "Computer Modern",
+    titlefontsize = 11,
+    guidefontsize = 10,
+    tickfontsize = 9,
+    legendfontsize = 8,
+    framestyle = :box,
     grid = true,
-    minorgrid = true
+    gridalpha = 0.25,
+    minorgrid = true,
+    minorgridalpha = 0.1,
+    size = (520, 360),
+    dpi = 300
 )
 
-# Línea del ajuste empírico
+p_pi = plot(
+    valores_N,
+    desviaciones,
+    seriestype = :scatter,
+    xscale = :log10,
+    yscale = :log10,
+    label = "Datos MC (reps = $reps)",
+    color = "#0072B2",
+    marker = :circle,
+    markersize = 4.5,
+    markerstrokewidth = 0.6,
+    xlabel = "Numero de muestras N",
+    ylabel = "Desviacion estandar sigma(N)",
+    title = "Convergencia Monte Carlo de pi en 5D",
+    legend = :topright
+)
+
+# Linea del ajuste empirico
 plot!(
-    valores_N, 
-    sigma_ajuste, 
-    line = (:dash, 2, :red), 
+    p_pi,
+    valores_N,
+    sigma_ajuste,
+    color = "#D55E00",
+    linestyle = :dash,
+    linewidth = 1.8,
     label = "Ajuste lineal (pendiente = $(round(pendiente, digits=3)))"
 )
 
-# Curva de referencia teórica N^(-1/2) anclada al primer punto
+# Curva de referencia teorica N^(-1/2) anclada al primer punto
 sigma_teorica = desviaciones[1] .* sqrt.(valores_N[1] ./ valores_N)
 plot!(
-    valores_N, 
-    sigma_teorica, 	
-    line = (:dot, 1.5, :gray), 
-    label = "Referencia teórica N^(-1/2)"
+    p_pi,
+    valores_N,
+    sigma_teorica,
+    color = :black,
+    linestyle = :dot,
+    linewidth = 1.4,
+    label = "Referencia teorica N^(-1/2)"
 )
 
 # Guardar figura
-savefig("convergencia_mc_pi_log.pdf")
+savefig(p_pi, "convergencia_mc_pi_log.pdf")
 
